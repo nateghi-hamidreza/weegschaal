@@ -1,8 +1,12 @@
+mod hash;
+
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
     process,
 };
+
+use hash::strip_hash;
 
 struct Asset {
     path: PathBuf,
@@ -24,7 +28,8 @@ fn main() {
     };
 
     for asset in assets {
-        println!("{} {} bytes", asset.path.display(), asset.size);
+        let name = strip_hash(&asset.path.display().to_string());
+        println!("{name} {} bytes", asset.size);
     }
 }
 
