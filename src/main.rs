@@ -1,11 +1,13 @@
 mod assets;
 mod compare;
 mod hash;
+mod size;
+mod table;
 
 use std::{env, path::Path, process};
 
 use assets::{Sizes, read_sizes};
-use compare::{Change, compare};
+use compare::compare;
 
 fn main() {
     let mut args = env::args().skip(1);
@@ -16,14 +18,10 @@ fn main() {
 
     let changes = compare(&read_or_exit(&old), &read_or_exit(&new));
 
-    for (name, change) in changes {
-        match change {
-            Change::Added { size } => println!("added {name}: {size} bytes"),
-            Change::Removed { size } => println!("removed {name}: {size} bytes"),
-            Change::Resized { before, after } => {
-                println!("resized {name}: {before} -> {after} bytes");
-            }
-        }
+    if changes.is_empty() {
+        println!("No size changes.");
+    } else {
+        println!("{}", table::render(&changes));
     }
 }
 
