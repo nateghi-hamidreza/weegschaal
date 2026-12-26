@@ -1,54 +1,35 @@
+mod assets;
+mod compare;
 mod hash;
 
-use std::{
-    env, fs, io,
-    path::{Path, PathBuf},
-    process,
-};
+use std::{env, path::Path, process};
 
-use hash::strip_hash;
-
-struct Asset {
-    path: PathBuf,
-    size: u64,
-}
+use assets::{Sizes, read_sizes};
+use compare::{Change, compare};
 
 fn main() {
-    let Some(folder) = env::args().nth(1) else {
-        eprintln!("Usage: weegschaal <folder>");
+    let mut args = env::args().skip(1);
+    let (Some(old), Some(new)) = (args.next(), args.next()) else {
+        eprintln!("Usage: weegschaal <old-folder> <new-folder>");
         process::exit(1);
     };
 
-    let assets = match read_assets(Path::new(&folder)) {
-        Ok(assets) => assets,
-        Err(error) => {
-            eprintln!("Cannot read {folder}: {error}");
-            process::exit(1);
-        }
-    };
+    let changes = compare(&read_or_exit(&old), &read_or_exit(&new));
 
-    for asset in assets {
-        let name = strip_hash(&asset.path.display().to_string());
-        println!("{name} {} bytes", asset.size);
+    for (name, change) in changes {
+        match change {
+            Change::Added { size } => println!("added {name}: {size} bytes"),
+            Change::Removed { size } => println!("removed {name}: {size} bytes"),
+            Change::Resized { before, after } => {
+                println!("resized {name}: {before} -> {after} bytes");
+            }
+        }
     }
 }
 
-fn read_assets(folder: &Path) -> io::Result<Vec<Asset>> {
-    let mut assets = Vec::new();
-
-    for entry in fs::read_dir(folder)? {
-        let entry = entry?;
-        let metadata = entry.metadata()?;
-
-        if metadata.is_dir() {
-            assets.extend(read_assets(&entry.path())?);
-        } else if metadata.is_file() {
-            assets.push(Asset {
-                path: entry.path(),
-                size: metadata.len(),
-            });
-        }
-    }
-
-    Ok(assets)
+fn read_or_exit(folder: &str) -> Sizes {
+    read_sizes(Path::new(folder)).unwrap_or_else(|error| {
+        eprintln!("Cannot read {folder}: {error}");
+        process::exit(1);
+    })
 }
