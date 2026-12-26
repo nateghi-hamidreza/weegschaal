@@ -5,3 +5,4 @@ edition = "2024"
 description = "Compare the size of two frontend builds"
 
 [dependencies]
+flate2 = "1.1.11"

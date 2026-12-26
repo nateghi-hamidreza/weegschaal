@@ -1,10 +1,11 @@
 use std::{
     collections::BTreeMap,
-    fs, io,
+    fs::{self, File},
+    io,
     path::{Path, PathBuf},
 };
 
-use crate::hash::strip_hash;
+use crate::{gzip::gzip_size, hash::strip_hash};
 
 pub type Sizes = BTreeMap<String, u64>;
 
@@ -13,7 +14,7 @@ struct Asset {
     size: u64,
 }
 
-/// Adds up the file sizes in a build, grouped by name without the hash.
+/// Adds up the gzip sizes in a build, grouped by name without the hash.
 pub fn read_sizes(folder: &Path) -> io::Result<Sizes> {
     let mut sizes = Sizes::new();
 
@@ -32,14 +33,14 @@ fn read_assets(folder: &Path) -> io::Result<Vec<Asset>> {
 
     for entry in fs::read_dir(folder)? {
         let entry = entry?;
-        let metadata = entry.metadata()?;
+        let file_type = entry.file_type()?;
 
-        if metadata.is_dir() {
+        if file_type.is_dir() {
             assets.extend(read_assets(&entry.path())?);
-        } else if metadata.is_file() {
+        } else if file_type.is_file() {
             assets.push(Asset {
                 path: entry.path(),
-                size: metadata.len(),
+                size: gzip_size(File::open(entry.path())?)?,
             });
         }
     }

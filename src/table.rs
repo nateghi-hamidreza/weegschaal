@@ -1,6 +1,6 @@
 use crate::{compare::Change, size::Size};
 
-const HEADER: [&str; 4] = ["File", "Old", "New", "Change"];
+const HEADER: [&str; 4] = ["File", "Old (gzip)", "New (gzip)", "Change"];
 
 /// Draws one row per change, with the columns lined up.
 pub fn render(changes: &[(String, Change)]) -> String {
@@ -61,7 +61,7 @@ mod tests {
         ];
 
         let expected = [
-            "File                      Old           New        Change",
+            "File               Old (gzip)    New (gzip)        Change",
             "about.js                    -         900 B        +900 B",
             "assets/index.js       6.20 kB       5.00 kB      -1.20 kB",
             "old.js                  800 B             -        -800 B",

@@ -1,5 +1,6 @@
 mod assets;
 mod compare;
+mod gzip;
 mod hash;
 mod size;
 mod table;
