@@ -1,7 +1,11 @@
-use std::{env, fs, io, process};
+use std::{
+    env, fs, io,
+    path::{Path, PathBuf},
+    process,
+};
 
 struct Asset {
-    name: String,
+    path: PathBuf,
     size: u64,
 }
 
@@ -11,7 +15,7 @@ fn main() {
         process::exit(1);
     };
 
-    let assets = match read_assets(&folder) {
+    let assets = match read_assets(Path::new(&folder)) {
         Ok(assets) => assets,
         Err(error) => {
             eprintln!("Cannot read {folder}: {error}");
@@ -20,20 +24,22 @@ fn main() {
     };
 
     for asset in assets {
-        println!("{} {} bytes", asset.name, asset.size);
+        println!("{} {} bytes", asset.path.display(), asset.size);
     }
 }
 
-fn read_assets(folder: &str) -> io::Result<Vec<Asset>> {
+fn read_assets(folder: &Path) -> io::Result<Vec<Asset>> {
     let mut assets = Vec::new();
 
     for entry in fs::read_dir(folder)? {
         let entry = entry?;
         let metadata = entry.metadata()?;
 
-        if metadata.is_file() {
+        if metadata.is_dir() {
+            assets.extend(read_assets(&entry.path())?);
+        } else if metadata.is_file() {
             assets.push(Asset {
-                name: entry.file_name().display().to_string(),
+                path: entry.path(),
                 size: metadata.len(),
             });
         }
